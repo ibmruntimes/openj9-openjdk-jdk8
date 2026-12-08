@@ -37,6 +37,7 @@ AC_CONFIG_AUX_DIR([$TOPDIR/common/autoconf/build-aux])
 m4_include([build-aux/pkg.m4])
 
 # Include these first...
+m4_include([util.m4])
 m4_include([basics.m4])
 m4_include([basics_windows.m4])
 m4_include([builddeps.m4])
