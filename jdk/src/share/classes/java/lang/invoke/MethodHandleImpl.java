@@ -515,6 +515,11 @@ import static java.lang.invoke.MethodHandles.Lookup.IMPL_LOOKUP;
         }
 
         @Override
+        boolean isCrackable() {
+            return target.isCrackable();
+        }
+
+        @Override
         boolean viewAsTypeChecks(MethodType newType, boolean strict) {
             super.viewAsTypeChecks(newType, true);
             if (strict) return true;
