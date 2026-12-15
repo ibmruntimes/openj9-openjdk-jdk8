@@ -88,14 +88,14 @@ abstract class NativeECDSASignature extends SignatureSpi {
     // private key, if initialized for signing
     private ECPrivateKey privateKey;
 
-    // native private key pointer, if initialized for signing
-    private long nativePrivateKey;
+    // native private key, if initialized for signing
+    private NativeECUtil.NativeKey nativePrivateKey;
 
     // public key, if initialized for verifying
     private ECPublicKey publicKey;
 
-    // native public key pointer, if initialized for verifying
-    private long nativePublicKey;
+    // native public key, if initialized for verifying
+    private NativeECUtil.NativeKey nativePublicKey;
 
     // signature parameters
     private ECParameterSpec sigParams;
@@ -253,12 +253,21 @@ abstract class NativeECDSASignature extends SignatureSpi {
 
         // Should check that the supplied key is appropriate for signature
         // algorithm (e.g. P-256 for SHA256withECDSA).
-        this.publicKey = key;
+        if (this.nativePrivateKey != null) {
+            NativeECUtil.releaseNativeKey(this.nativePrivateKey);
+            this.nativePrivateKey = null;
+        }
         this.privateKey = null;
+        if ((this.nativePublicKey != null) && (key == this.publicKey)) {
+            /* the key has not changed, reuse the native key */
+        } else {
+            NativeECUtil.releaseNativeKey(this.nativePublicKey);
+            this.nativePublicKey = NativeECUtil.createPublicKeyNative(key);
+            this.publicKey = key;
+        }
         resetDigest();
 
-        this.nativePublicKey = NativeECUtil.getPublicKeyNativePtr(key);
-        if (this.nativePublicKey == -1) {
+        if (this.nativePublicKey == null) {
             this.javaImplementation = getJavaInstance();
             this.javaImplementation.engineInitVerify(publicKey);
             if (nativeCryptTrace) {
@@ -313,13 +322,22 @@ abstract class NativeECDSASignature extends SignatureSpi {
 
         // Should check that the supplied key is appropriate for signature
         // algorithm (e.g. P-256 for SHA256withECDSA).
-        this.privateKey = key;
+        if (this.nativePublicKey != null) {
+            NativeECUtil.releaseNativeKey(this.nativePublicKey);
+            this.nativePublicKey = null;
+        }
         this.publicKey = null;
+        if ((this.nativePrivateKey != null) && (key == this.privateKey)) {
+            /* the key has not changed, reuse the native key */
+        } else {
+            NativeECUtil.releaseNativeKey(this.nativePrivateKey);
+            this.nativePrivateKey = NativeECUtil.createPrivateKeyNative(key);
+            this.privateKey = key;
+        }
         this.random = random;
         resetDigest();
 
-        this.nativePrivateKey = NativeECUtil.getPrivateKeyNativePtr(key);
-        if (this.nativePrivateKey == -1) {
+        if (this.nativePrivateKey == null) {
             this.javaImplementation = getJavaInstance();
             this.javaImplementation.engineInitSign(privateKey, random);
             if (nativeCryptTrace) {
@@ -421,7 +439,7 @@ abstract class NativeECDSASignature extends SignatureSpi {
 
         int ret;
         synchronized (this.privateKey) {
-            ret = nativeCrypto.ECDSASign(nativePrivateKey, digest, digestLen, sig, sig.length);
+            ret = nativeCrypto.ECDSASign(nativePrivateKey.pointer, digest, digestLen, sig, sig.length);
         }
         if (ret == -1) {
             throw new ProviderException("An error occured when creating signature");
@@ -451,7 +469,7 @@ abstract class NativeECDSASignature extends SignatureSpi {
 
         int ret;
         synchronized (this.publicKey) {
-            ret = nativeCrypto.ECDSAVerify(nativePublicKey, digest, digestLen, sig, sig.length);
+            ret = nativeCrypto.ECDSAVerify(nativePublicKey.pointer, digest, digestLen, sig, sig.length);
         }
 
         if (ret == 1) {
