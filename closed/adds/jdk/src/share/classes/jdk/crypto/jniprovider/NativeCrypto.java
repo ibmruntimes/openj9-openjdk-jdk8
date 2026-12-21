@@ -1,6 +1,6 @@
 /*
  * ===========================================================================
- * (c) Copyright IBM Corp. 2018, 2025 All Rights Reserved
+ * (c) Copyright IBM Corp. 2018, 2026 All Rights Reserved
  * ===========================================================================
  *
  * This code is free software; you can redistribute it and/or modify it
@@ -293,8 +293,8 @@ public class NativeCrypto {
         throw new SecurityException("NativeCrypto");
     }
 
-    public void createECKeyCleaner(Object owner, long key) {
-        Cleaner.create(owner, new Runnable() {
+    public Cleaner createECKeyCleaner(Object owner, long key) {
+        return Cleaner.create(owner, new Runnable() {
             @Override
             public void run() {
                 NativeCrypto.this.ECDestroyKey(key);
